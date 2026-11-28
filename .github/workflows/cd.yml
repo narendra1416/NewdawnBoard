@@ -32,15 +32,18 @@ jobs:
             - name: Pull existing application images
               run: docker compose pull backend frontend
 
-            - name: Show local deployment commands
+            - name: Show local WSL deployment commands
               run: |
                 {
-                  echo '## Deploy locally'
-                  echo 'On your local machine, from the repository root, run:'
+                  echo '## Deploy from WSL'
+                  echo 'Run these commands in your WSL terminal:'
                   echo
-                  echo '```powershell'
-                  echo 'if (!(Test-Path .env)) { Copy-Item .env.example .env }'
-                  echo 'docker login'
+                  echo '```bash'
+                  echo 'cd /mnt/d/Narendra_DevOps/DevOps/Target_DevOps/Github-Actions/newdawn-board'
+                  echo '[[ -f .env ]] || cp .env.example .env'
+                  echo 'docker version'
+                  echo 'docker compose version'
+                  echo 'docker login --username narendra1416'
                   echo 'docker compose pull'
                   echo 'docker compose up -d --no-build'
                   echo 'docker compose ps'
