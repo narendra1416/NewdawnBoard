@@ -1,28 +1,48 @@
-# Goal: To deploy the built images from CI Steps once the CI Worklow is Succeeded
-
 name: CD
 
-on: 
+on:
     workflow_call:
+        inputs:
+            dockerhub_username:
+                required: true
+                type: string
+        secrets:
+            DOCKERHUB_TOKEN:
+                required: true
+
+permissions:
+    contents: read
 
 jobs:
-    deploy:
-        
-        runs-on: self-hosted
+    publish:
+        runs-on: ubuntu-latest
         steps:
-            - name: Code Checkout
+            - name: Checkout code
               uses: actions/checkout@v7
 
-            - name: Copy Example Env to main env
-              run: cp .env.example .env
-
-            - name: Docker Setup [Login]
+            - name: Log in to Docker Hub
               uses: docker/login-action@v4
               with:
-                username: ${{ vars.DOCKERHUB_USERNAME }}
+                username: ${{ inputs.dockerhub_username }}
                 password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-            - name: Deploy the containers with Docker Compose
+            - name: Prepare Compose environment
+              run: cp .env.example .env
+
+            - name: Pull existing application images
+              run: docker compose pull backend frontend
+
+            - name: Show local deployment commands
               run: |
-                docker compose pull
-                docker compose up -d
+                {
+                  echo '## Deploy locally'
+                  echo 'On your local machine, from the repository root, run:'
+                  echo
+                  echo '```powershell'
+                  echo 'if (!(Test-Path .env)) { Copy-Item .env.example .env }'
+                  echo 'docker login'
+                  echo 'docker compose pull'
+                  echo 'docker compose up -d --no-build'
+                  echo 'docker compose ps'
+                  echo '```'
+                } >> "$GITHUB_STEP_SUMMARY"

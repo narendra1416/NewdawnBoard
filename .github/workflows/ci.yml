@@ -38,19 +38,6 @@ jobs:
               run: npm run test 
               working-directory: frontend
 
-            - name: Docker Setup [Login]
-              uses: docker/login-action@v4
-              with:
-                username: ${{ vars.DOCKERHUB_USERNAME }}
-                password: ${{ secrets.DOCKERHUB_TOKEN }}
-            
-            - name: Docker Build & Push
-              uses: docker/build-push-action@v7
-              with:
-                context: ./frontend
-                push: true
-                tags: ${{ vars.DOCKERHUB_USERNAME }}/newdawn-board-frontend:latest
-            
     backend:
         runs-on: ubuntu-latest
         defaults:
@@ -77,17 +64,12 @@ jobs:
 
             - name: Run Tests
               run: go test ./...
-              working-directory: backend    
+              working-directory: backend
 
-            - name: Docker Setup [Login]
-              uses: docker/login-action@v4
-              with:
-                username: ${{ vars.DOCKERHUB_USERNAME }}
-                password: ${{ secrets.DOCKERHUB_TOKEN }}
-            
-            - name: Docker Build & Push
-              uses: docker/build-push-action@v7
-              with:
-                context: ./backend
-                push: true
-                tags: ${{ vars.DOCKERHUB_USERNAME }}/newdawn-board-backend  
+    publish-images:
+        needs: [frontend, backend]
+        uses: ./.github/workflows/cd.yml
+        with:
+            dockerhub_username: ${{ vars.DOCKERHUB_USERNAME }}
+        secrets:
+            DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
