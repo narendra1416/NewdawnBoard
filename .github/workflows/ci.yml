@@ -10,6 +10,9 @@ jobs:
     frontend:
         # Github runner
         runs-on: ubuntu-latest
+        defaults:
+            run:
+                working-directory: frontend
         steps:
             - name: Checkout Code
               uses: actions/checkout@v7
@@ -23,14 +26,17 @@ jobs:
             
             - name: Install npm Packages
               run: npm install
+              working-directory: frontend
           
 
             - name: Run Linter
               run: npm run lint
+              working-directory: frontend
           
 
             - name: Run Tests
               run: npm run test 
+              working-directory: frontend
               
             
            
