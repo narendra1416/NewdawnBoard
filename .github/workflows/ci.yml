@@ -1,5 +1,4 @@
-# Goal - I have to Lint, Build, Test the code for Frontend & Backend
-# then Push the images to DockerHub 
+# Run frontend/backend checks, then verify the existing Docker Hub images.
 name: CI
 
 on: 
@@ -66,7 +65,7 @@ jobs:
               run: go test ./...
               working-directory: backend
 
-    publish-images:
+    pull-images:
         needs: [frontend, backend]
         uses: ./.github/workflows/cd.yml
         with:
