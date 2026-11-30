@@ -19,4 +19,4 @@ jobs:
             - name: Dockerfile Lint
               uses: hadolint/hadolint-action@v3.1.0
               with:
-                dockerfile: ${{matrix.folder}}/Dockerfile
+                dockerfile: ${{matrix.folder}}/Dockerfileff
