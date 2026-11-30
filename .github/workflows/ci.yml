@@ -6,7 +6,7 @@ on:
       paths:
         - '**'
         - '!.github/workflows/**'
-      branches: [advanced]
+      branches: [main]
 
 jobs:
     frontend:
