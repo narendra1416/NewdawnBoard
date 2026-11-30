@@ -45,4 +45,4 @@ jobs:
                   with:
                     name: job-report
                     path: reports/go-dependency-report.json
-                    retention-days: 2 # Optional: defaults to 90 days
+                    retention-days: 10 # Optional: defaults to 90 days
