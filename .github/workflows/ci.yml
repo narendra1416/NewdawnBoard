@@ -1,13 +1,9 @@
 # Run frontend/backend checks, then verify the existing Docker Hub images.
 name: CI
 
-on: 
-    push:
-      paths:
-      #  - '**'
-      #  - '!.github/workflows/**'
-      branches: [main]
-
+on:
+  workflow_dispatch:
+    
 jobs:
     frontend:
         # Github runner
