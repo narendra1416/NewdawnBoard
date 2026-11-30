@@ -24,17 +24,17 @@ jobs:
             - name: Log in to Docker Hub
               uses: docker/login-action@v4
               with:
-                username: ${{ vars.dockerhub_username }}
+                username: ${{ vars.DOCKERHUB_USERNAME }}
                 password: ${{ secrets.DOCKERHUB_TOKEN }}
 
             - name: Docker Build ${{matrix.folder}}
-              run: docker build -t ${{ vars.dockerhub_username }}/newdawn-board-${{matrix.folder}}:latest .
+              run: docker build -t ${{ vars.DOCKERHUB_USERNAME }}/newdawn-board-${{matrix.folder}}:latest .
               working-directory: ${{matrix.folder}}
 
             - name: Run Trivy vulnerability scanner
               uses: aquasecurity/trivy-action@v0.36.0
               with:
-                image-ref: ${{ vars.dockerhub_username }}/newdawn-board-${{matrix.folder}}:latest
+                image-ref: ${{ vars.DOCKERHUB_USERNAME }}/newdawn-board-${{matrix.folder}}:latest
                 format: 'table'
                 exit-code: '1'
                 ignore-unfixed: true
