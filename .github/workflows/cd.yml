@@ -23,7 +23,7 @@ jobs:
             - name: Log in to Docker Hub
               uses: docker/login-action@v4
               with:
-                username: ${{ inputs.dockerhub_username }}
+                username: ${{ vars.dockerhub_username }}
                 password: ${{ secrets.DOCKERHUB_TOKEN }}
 
             - name: Prepare Compose environment
