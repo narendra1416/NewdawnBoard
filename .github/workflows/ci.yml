@@ -4,8 +4,8 @@ name: CI
 on: 
     push:
       paths:
-        - '**'
-        - '!.github/workflows/**'
+      #  - '**'
+      #  - '!.github/workflows/**'
       branches: [main]
 
 jobs:
