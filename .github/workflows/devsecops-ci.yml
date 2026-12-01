@@ -38,4 +38,6 @@ jobs:
     deploy:
         needs: [docker-build-and-Push]
         uses: ./.github/workflows/deploy.yml
+        with:
+            dockerhub_username: ${{ vars.DOCKERHUB_USERNAME }}
         secrets: inherit
