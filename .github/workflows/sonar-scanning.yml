@@ -1,0 +1,27 @@
+# Goal - To check whether the application code quality is good and there are no bugs, vulnerabilities, and code smells in the code.
+name: SonarQube-Scan
+
+on:
+  workflow_call:
+
+jobs:
+    sonar-scanner:
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v7
+        
+            - name: SonarQube Scan
+              uses: SonarSource/sonarqube-scan-action@v8.3.0 
+              env:
+                SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+                SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+
+
+
+
+
+
+                
+
+            

@@ -20,4 +20,7 @@ jobs:
     docker-file-lint-and-scan:
         uses: ./.github/workflows/docker-scanning.yml
         secrets: inherit
-
+    
+    SonarQube-Scan:
+        uses: ./.github/workflows/sonar-scanning.yml
+        secrets: inherit
