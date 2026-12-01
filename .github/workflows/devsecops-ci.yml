@@ -1,5 +1,5 @@
 # Goal - To run end to end devsecops pipeline.
-
+# ------------ CI -----------------
 name: DevSecOps CI
 
 on:
@@ -28,8 +28,14 @@ jobs:
     Code-Tests:
         uses: ./.github/workflows/code-test.yml
 
-    docker-Build-and-Push:
+    docker-build-and-Push:
         needs: [code-quality, secret-scan, dependency-scan, docker-scan, Code-Tests, SonarQube-Scan]
         uses: ./.github/workflows/docker-build-push.yml
         secrets: inherit
-        
+
+#--------------CD-------------------
+
+    deploy:
+        needs: [docker-build-and-Push]
+        uses: ./.github/workflows/deploy.yml
+        secrets: inherit
