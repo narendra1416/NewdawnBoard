@@ -1,5 +1,4 @@
-// Used only when serving the built app with `vite preview` inside the Docker
-// image. It forwards /api to the backend — the same job nginx would do.
+// Optional config for local `vite preview`; the Docker image uses nginx instead.
 export default {
   preview: {
     proxy: {
