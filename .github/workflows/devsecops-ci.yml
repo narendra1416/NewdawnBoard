@@ -11,16 +11,25 @@ jobs:
     code-quality:
         uses: ./.github/workflows/code-quality.yml
     
-    secret-scanning:
+    secret-scan:
         uses: ./.github/workflows/secret-scanning.yml
 
     dependency-scan:
         uses: ./.github/workflows/dependency-scanning.yml
 
-    docker-file-lint-and-scan:
+    docker-scan:
         uses: ./.github/workflows/docker-scanning.yml
         secrets: inherit
     
     SonarQube-Scan:
         uses: ./.github/workflows/sonar-scanning.yml
         secrets: inherit
+
+    Code-Tests:
+        uses: ./.github/workflows/code-test.yml
+
+    docker-Build-and-Push:
+        needs: [code-quality, secret-scan, dependency-scan, docker-scan, Code-Tests, SonarQube-Scan]
+        uses: ./.github/workflows/docker-build-push.yml
+        secrets: inherit
+        
