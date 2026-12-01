@@ -6,21 +6,27 @@ on:
 
 jobs:
   depchecktest:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     steps:
       - name: Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
 
-      - name: wait for services to be up
-        run: timeout 30s bash -c 'until curl -s http://localhost:8080; do sleep 1; done'
+      - name: Wait for deployed application
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --max-time 2 http://localhost:8080 >/dev/null; then
+              echo "Application is ready."
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Application did not become ready at http://localhost:8080" >&2
+          exit 1
      
-      - name: Run OWASP Dependency Check
-        uses: zaproxy/action-dependency-check@v1
+      - name: Run OWASP ZAP baseline scan
+        uses: zaproxy/action-baseline@v0.15.0
         with:
-          scan: './'
-          format: 'ALL'
-          outputDirectory: './dependency-check-report'
           token: ${{ secrets.GITHUB_TOKEN }}
-          target: 'http://localhost:8080'
+          target: http://localhost:8080
           fail_action: 'false'
-          allow_issues_write: 'false'
+          allow_issue_writing: 'false'
