@@ -41,3 +41,8 @@ jobs:
         with:
             dockerhub_username: ${{ vars.DOCKERHUB_USERNAME }}
         secrets: inherit
+
+    dast:
+        needs: [deploy]
+        uses: ./.github/workflows/dast.yml
+        secrets: inherit
