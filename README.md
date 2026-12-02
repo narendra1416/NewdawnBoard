@@ -92,11 +92,10 @@ The application Helm chart is in `deploy/helm/newdawnboard/`. Argo CD
 Applications in `deploy/kubernetes/` install that chart and the
 `kube-prometheus-stack` chart.
 
-The Application manifests currently reference
-`https://github.com/narendra1416/NewdawnBoard.git`. Rename the GitHub
-repository to `NewdawnBoard` before syncing, or update those `repoURL` values
-to the repository's actual URL. If the repository is private, configure Git
-credentials in Argo CD too.
+The Application manifests reference
+`https://github.com/narendra1416/newdawn-board.git`. If you deploy from a
+different repository, update the `repoURL` values in the Application manifests.
+If the repository is private, configure Git credentials in Argo CD too.
 
 Start Minikube and install Argo CD from PowerShell:
 

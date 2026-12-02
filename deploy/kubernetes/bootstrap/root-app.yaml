@@ -6,7 +6,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/narendra1416/NewdawnBoard.git
+    repoURL: https://github.com/narendra1416/newdawn-board.git
     targetRevision: main
     path: deploy/kubernetes/apps
     directory:
