@@ -1,9 +1,32 @@
 # NewdawnBoard
 
-NewdawnBoard is a small full-stack project and task tracker:
+NewdawnBoard is a small full-stack project and task tracker. Its delivery and
+runtime architecture is:
 
-```text
-Browser -> React frontend -> Go API -> PostgreSQL
+```mermaid
+flowchart LR
+    developer["Developer"] -->|"push to main"| repository["GitHub repository<br/>source and Helm chart"]
+    repository --> checks["GitHub Actions<br/>quality, security, and tests"]
+    checks --> build["Build frontend and backend images"]
+    build --> registry["Docker Hub"]
+    build --> tags["Update Helm image tags"]
+    tags -->|"commit tag update"| repository
+
+    runner["Self-hosted Linux runner<br/>Minikube host"] -->|"push deploy or manual dispatch"| rootApp["Argo CD root Application"]
+    repository -. Argo CD watches main .-> argocd
+
+    browser["Browser"] --> frontend
+    subgraph minikube["Minikube"]
+        rootApp --> argocd["Argo CD"]
+        argocd -->|"syncs Helm chart"| release["NewdawnBoard Helm release"]
+        release --> frontend["React frontend"]
+        release --> api["Go API"]
+        release --> database["PostgreSQL<br/>persistent volume"]
+        frontend --> api --> database
+    end
+
+    registry -->|"pull image"| frontend
+    registry -->|"pull image"| api
 ```
 
 The repository includes Docker Compose for local development and a Helm chart
