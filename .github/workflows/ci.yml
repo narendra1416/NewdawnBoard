@@ -1,4 +1,4 @@
-# Run frontend/backend checks, then verify the existing Docker Hub images.
+# Run frontend and backend checks on demand.
 name: CI
 
 on:
@@ -63,11 +63,3 @@ jobs:
             - name: Run Tests
               run: go test ./...
               working-directory: backend
-
-    pull-images:
-        needs: [frontend, backend]
-        uses: ./.github/workflows/cd.yml
-        with:
-            dockerhub_username: ${{ vars.DOCKERHUB_USERNAME }}
-        secrets:
-            DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}

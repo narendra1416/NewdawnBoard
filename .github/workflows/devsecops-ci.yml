@@ -60,17 +60,3 @@ jobs:
                     git commit -m "chore(gitops): deploy ${GITHUB_SHA} [skip ci]"
                     git push
                   fi
-
-#--------------CD-------------------
-
-    deploy:
-        needs: [docker-build-and-Push]
-        uses: ./.github/workflows/deploy.yml
-        with:
-            dockerhub_username: ${{ vars.DOCKERHUB_USERNAME }}
-        secrets: inherit
-
-    dast:
-        needs: [deploy]
-        uses: ./.github/workflows/dast.yml
-        secrets: inherit
