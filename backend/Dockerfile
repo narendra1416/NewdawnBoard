@@ -9,16 +9,16 @@ RUN go mod download
 
 # Build the binary.
 COPY . .
-RUN CGO_ENABLED=0 go build -o /tmp/devboard-backend .
+RUN CGO_ENABLED=0 go build -o /tmp/newdawnboard-backend .
 
 FROM gcr.io/distroless/static-debian12:nonroot
 
 WORKDIR /app
 
-COPY --from=builder /tmp/devboard-backend ./devboard-backend
+COPY --from=builder /tmp/newdawnboard-backend ./newdawnboard-backend
 
 USER 65532:65532
 
 EXPOSE 8080
 
-ENTRYPOINT ["/app/devboard-backend"]
+ENTRYPOINT ["/app/newdawnboard-backend"]

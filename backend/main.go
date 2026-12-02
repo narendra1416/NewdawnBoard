@@ -1,4 +1,4 @@
-// DevBoard backend — a minimal Go + Gin REST API over PostgreSQL.
+// NewdawnBoard backend — a minimal Go + Gin REST API over PostgreSQL.
 //
 // This is the "advanced" branch's backend: the same React UI as the
 // fundamentals branch, but its data now comes from real HTTP endpoints
@@ -17,9 +17,33 @@ import (
 
 	"github.com/gin-gonic/gin"
 	_ "github.com/lib/pq"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
 var db *sql.DB
+
+var (
+	httpRequestsTotal = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Name: "newdawnboard_http_requests_total",
+			Help: "Total number of HTTP requests handled by the API.",
+		},
+		[]string{"method", "route", "status"},
+	)
+	httpRequestDuration = prometheus.NewHistogramVec(
+		prometheus.HistogramOpts{
+			Name:    "newdawnboard_http_request_duration_seconds",
+			Help:    "HTTP request duration in seconds.",
+			Buckets: prometheus.DefBuckets,
+		},
+		[]string{"method", "route"},
+	)
+)
+
+func init() {
+	prometheus.MustRegister(httpRequestsTotal, httpRequestDuration)
+}
 
 // Task mirrors the JSON shape the React UI expects.
 type Task struct {
@@ -44,7 +68,7 @@ type Project struct {
 }
 
 func main() {
-	dsn := env("POSTGRES_URL", "postgres://devboard:devboard@localhost:5432/devboard?sslmode=disable")
+	dsn := env("POSTGRES_URL", "postgres://newdawnboard:newdawnboard@localhost:5432/newdawnboard?sslmode=disable")
 
 	var err error
 	db, err = sql.Open("postgres", dsn)
@@ -67,10 +91,12 @@ func main() {
 	log.Println("[backend] connected to postgres")
 
 	r := gin.Default()
+	r.Use(prometheusMiddleware())
 
 	r.GET("/health", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"status": "ok", "service": "backend"})
 	})
+	r.GET("/metrics", gin.WrapH(promhttp.Handler()))
 
 	r.GET("/projects", listProjects)
 	r.POST("/projects", createProject)
@@ -83,6 +109,28 @@ func main() {
 	log.Printf("[backend] listening on :%s", port)
 	if err := r.Run(":" + port); err != nil {
 		log.Fatalf("[backend] FATAL: %v", err)
+	}
+}
+
+func prometheusMiddleware() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		start := time.Now()
+		c.Next()
+
+		route := c.FullPath()
+		if route == "" {
+			route = "unmatched"
+		}
+
+		httpRequestsTotal.WithLabelValues(
+			c.Request.Method,
+			route,
+			strconv.Itoa(c.Writer.Status()),
+		).Inc()
+		httpRequestDuration.WithLabelValues(
+			c.Request.Method,
+			route,
+		).Observe(time.Since(start).Seconds())
 	}
 }
 

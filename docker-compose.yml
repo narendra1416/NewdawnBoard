@@ -1,4 +1,4 @@
-# DevBoard (advanced) — UI + Go backend + Postgres. That's the whole stack.
+# NewdawnBoard — UI + Go backend + Postgres. That's the whole stack.
 #
 #   browser ──▶ frontend (vite preview :4173) ──/api──▶ backend (Go) ──▶ postgres
 #
@@ -19,7 +19,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./init/postgres:/docker-entrypoint-initdb.d:ro
+      - ./deploy/helm/newdawnboard/files/postgres-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
@@ -31,7 +31,7 @@ services:
   backend:
     # build enables local builds; image is the existing Docker Hub image CD pulls.
     build: ./backend
-    image: narendra1416/newdawn-board-backend:${IMAGE_TAG:-latest}
+    image: narendra1416/newdawnboard-backend:${IMAGE_TAG:-latest}
     environment:
       PORT: "${BACKEND_PORT}"
       # Built from the Postgres vars above so the credentials live in one place.
@@ -44,7 +44,7 @@ services:
 
   frontend:
     build: ./frontend
-    image: narendra1416/newdawn-board-frontend:${IMAGE_TAG:-latest}
+    image: narendra1416/newdawnboard-frontend:${IMAGE_TAG:-latest}
     depends_on:
       - backend
     ports:

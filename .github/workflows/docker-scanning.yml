@@ -8,7 +8,7 @@ on:
 jobs:
     docker-file-lint-and-scan:
         runs-on: ubuntu-latest
-        strategy: 
+        strategy:
             fail-fast: false
             matrix:
                 folder: ['backend', 'frontend']
@@ -28,16 +28,15 @@ jobs:
                 password: ${{ secrets.DOCKERHUB_TOKEN }}
 
             - name: Docker Build ${{matrix.folder}}
-              run: docker build -t ${{ vars.DOCKERHUB_USERNAME }}/newdawn-board-${{matrix.folder}}:latest .
+              run: docker build -t ${{ vars.DOCKERHUB_USERNAME }}/newdawnboard-${{matrix.folder}}:latest .
               working-directory: ${{matrix.folder}}
 
             - name: Run Trivy vulnerability scanner
               uses: aquasecurity/trivy-action@v0.36.0
               with:
-                image-ref: ${{ vars.DOCKERHUB_USERNAME }}/newdawn-board-${{matrix.folder}}:latest
+                image-ref: ${{ vars.DOCKERHUB_USERNAME }}/newdawnboard-${{matrix.folder}}:latest
                 format: 'table'
                 exit-code: '1'
                 ignore-unfixed: true
                 vuln-type: 'os,library'
                 severity: 'CRITICAL'
-              

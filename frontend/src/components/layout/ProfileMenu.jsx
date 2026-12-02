@@ -6,7 +6,7 @@ import {
 import { Avatar } from '../ui/Avatar';
 
 // No auth on the fundamentals branch — the profile shows a static demo user.
-const DEMO_USER = { name: 'Alice Dev', email: 'alice@devboard.local' };
+const DEMO_USER = { name: 'Alice Dev', email: 'alice@newdawnboard.local' };
 
 /**
  * Right-cluster profile dropdown.
@@ -98,7 +98,7 @@ export function ProfileMenu() {
             <MenuItem
               icon={IconExternalLink}
               label="GitHub repo"
-              onClick={() => { setOpen(false); window.open('https://github.com/narendra1416/newdawn-board', '_blank'); }}
+              onClick={() => { setOpen(false); window.open('https://github.com/narendra1416/NewdawnBoard', '_blank'); }}
             />
             <div className="my-1 h-px bg-ink-100 dark:bg-white/10" />
             <MenuItem

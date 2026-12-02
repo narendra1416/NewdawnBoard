@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: newdawnboard
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/narendra1416/NewdawnBoard.git
+    targetRevision: main
+    path: deploy/helm/newdawnboard
+    helm:
+      releaseName: newdawnboard
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: newdawnboard
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

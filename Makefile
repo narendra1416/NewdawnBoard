@@ -1,9 +1,9 @@
-# DevBoard — short commands so you don't have to remember the long ones.
+# NewdawnBoard — short commands so you don't have to remember the long ones.
 # Run "make" to see this list.
 
 help:
 	@echo ""
-	@echo "DevBoard commands:"
+	@echo "NewdawnBoard commands:"
 	@echo "  make setup   create your .env file (first time only)"
 	@echo "  make up      build and start everything"
 	@echo "  make down    stop everything"

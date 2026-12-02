@@ -1,0 +1,55 @@
+frontend:
+  replicaCount: 1
+  image:
+    repository: narendra1416/newdawnboard-frontend
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    type: NodePort
+    port: 80
+    targetPort: 4173
+    nodePort: 30080
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 300m
+      memory: 256Mi
+
+backend:
+  replicaCount: 1
+  image:
+    repository: narendra1416/newdawnboard-backend
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    port: 8080
+  postgres:
+    user: newdawnboard
+    database: newdawnboard
+    passwordSecretName: newdawnboard-secrets
+    passwordSecretKey: postgres-password
+  resources:
+    requests:
+      cpu: 100m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
+postgres:
+  image:
+    repository: postgres
+    tag: 16-alpine
+    pullPolicy: IfNotPresent
+  storage:
+    size: 2Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+

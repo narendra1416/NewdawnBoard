@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # NewDawn Board - End-to-End DevSecOps Project
 
 NewDawn Board is a full-stack project and task management application secured and automated with GitHub Actions. It uses React for the frontend, Go for the REST API, and PostgreSQL for persistent storage. The complete CI/CD pipeline performs code quality, secret, dependency, container, SAST, test, build, deployment, and DAST checks.
@@ -440,3 +441,321 @@ Remove the locally built images:
 ```bash
 docker rmi devboard-frontend devboard-backend
 ```
+=======
+# NewdawnBoard — UI + Go + Postgres
+
+This is the NewdawnBoard UI, with data coming
+from a **real backend** instead of fake in-memory data.
+
+Three pieces talk to each other:
+
+```
+browser  →  frontend (React)  →  backend (Go API)  →  database (Postgres)
+```
+
+- **frontend** — the React app. It also forwards anything starting with `/api`
+  to the backend.
+- **backend** — a small Go program that reads and writes the database.
+- **database** — Postgres, with some example projects and tasks loaded on first
+  start.
+
+There's no login and no AI here on purpose. The whole point is to *see how the
+pieces connect*.
+
+---
+
+## What you need
+
+- **Docker** (with Docker Compose, which comes with Docker Desktop).
+- That's it. You do **not** need Node, Go, or Postgres installed — they all run
+  inside containers.
+
+---
+
+## Part 1 — The manual way (do it by hand to understand it)
+
+Run all commands from this folder. We'll start the three pieces one by one, the
+hard way, so you can see exactly what Docker Compose does for you later.
+
+### Step 1: Create a network
+
+Containers can only find each other by name if they're on the **same network**.
+So first we make one:
+
+```bash
+docker network create newdawnboard-net
+```
+
+### Step 2: Build the images
+
+The frontend and backend are *our* code, so we build an image for each. The
+database is not our code — it's the official Postgres image — so there's
+nothing to build for it.
+
+```bash
+docker build -t newdawnboard-frontend ./frontend
+docker build -t newdawnboard-backend ./backend
+```
+
+The first build downloads base images and compiles the code, so it can take a
+few minutes. Later builds are much faster.
+
+### Step 3: Run the database
+
+We name it `postgres`. The backend will look for it by that exact name. The
+`-v ./deploy/helm/newdawnboard/files/postgres-init:...` line loads the example
+data the first time it starts.
+
+```bash
+docker run -d --name postgres --network newdawnboard-net \
+  -e POSTGRES_USER=newdawnboard \
+  -e POSTGRES_PASSWORD=newdawnboard \
+  -e POSTGRES_DB=newdawnboard \
+  -v "$PWD/deploy/helm/newdawnboard/files/postgres-init":/docker-entrypoint-initdb.d:ro \
+  -p 5432:5432 \
+  postgres:16-alpine
+```
+
+### Step 4: Run the backend
+
+We name it `backend` (the frontend looks for this name). We also tell it how to
+reach the database with `POSTGRES_URL` — notice it uses the name `postgres`.
+
+```bash
+docker run -d --name backend --network newdawnboard-net \
+  -e PORT=8080 \
+  -e POSTGRES_URL="postgres://newdawnboard:newdawnboard@postgres:5432/newdawnboard?sslmode=disable" \
+  -p 8081:8080 \
+  newdawnboard-backend
+```
+
+### Step 5: Run the frontend
+
+It serves the app on port 4173 inside the container; we map it to 8080 on your
+machine.
+
+```bash
+docker run -d --name frontend --network newdawnboard-net \
+  -p 8080:4173 \
+  newdawnboard-frontend
+```
+
+### Step 6: Open it and check
+
+Open **http://localhost:8080** in your browser — you should see the NewdawnBoard
+dashboard with some example tasks. (If the page shows an error for a second on
+first load, the backend is still starting up — just refresh.)
+
+Then check the wiring from the terminal:
+
+```bash
+curl http://localhost:8081/health                      # backend says OK
+curl "http://localhost:8080/api/tasks?project_id=1"    # app → backend → database
+```
+
+### Step 7: Stop and clean up
+
+```bash
+docker rm -f frontend backend postgres
+docker network rm newdawnboard-net
+```
+
+### The one thing to remember: names
+
+The backend finds the database using the name `postgres` (see `POSTGRES_URL`).
+The frontend finds the backend using the name `backend` (see
+`frontend/vite.config.js`). So those container **names must match**, and they
+only work because everything is on the same `newdawnboard-net` network.
+
+That's a lot of typing, and you have to start them in the right order. This is
+exactly the problem Docker Compose solves.
+
+---
+
+## Part 2 — The easy way: Docker Compose
+
+Compose does everything from Part 1 — the network, the names, the order, the
+environment values — from one file (`docker-compose.yml`).
+
+First, create your settings file (one time only). Compose reads it to fill in
+passwords and ports, so the stack won't start without it:
+
+```bash
+cp .env.example .env
+```
+
+Then start everything with one command:
+
+```bash
+docker compose up --build
+```
+
+The first build can take a few minutes. When it's done, open
+**http://localhost:8080** in your browser.
+
+Stop it:
+
+```bash
+docker compose down
+```
+
+| Piece    | Open in browser / curl        | Notes                                   |
+| -------- | ----------------------------- | --------------------------------------- |
+| Frontend | http://localhost:8080         | the app; forwards `/api` to the backend |
+| Backend  | http://localhost:8081/health  | the Go API (the app uses it via `/api`) |
+| Postgres | localhost:5432                | user / password: `newdawnboard` / `newdawnboard`|
+
+---
+
+## Part 3 — The shortcut: `make`
+
+You don't even have to remember the Compose commands. Run `make` to see what's
+available:
+
+```bash
+make           # list all commands
+make setup     # create your .env file (first time only)
+make up        # build and start everything
+make down      # stop everything
+make logs      # watch the logs
+make reset     # wipe the database and start fresh
+make smoke     # quick check that everything works
+```
+
+`make up` creates `.env` for you automatically, so it's the simplest way to start.
+
+> `make` is optional. It's already available on Linux and macOS (on macOS you may
+> need Xcode Command Line Tools: `xcode-select --install`). On Windows, either use
+> WSL or just run the `docker compose` commands from Part 2 directly.
+
+---
+
+## Part 4 — Minikube with Argo CD and monitoring
+
+The Kubernetes setup lives in `deploy/helm/newdawnboard/`. Argo CD reconciles the
+frontend, Go API, PostgreSQL, and a Prometheus/Grafana stack from this Git
+repository. The existing GitHub Actions pipeline publishes both `latest` and
+commit-SHA image tags; after publishing, it commits the new SHA tags to the
+Helm chart's `values.yaml`. Argo CD then deploys that revision.
+
+The PostgreSQL password is deliberately not stored in Git. From PowerShell,
+start Minikube, install Argo CD, and create the local-only database Secret:
+
+Before syncing, rename the GitHub repository to `NewdawnBoard`. The Argo CD
+Applications point to `https://github.com/narendra1416/NewdawnBoard.git`.
+After renaming, update your local Git remote if needed.
+
+```powershell
+minikube start --cpus=4 --memory=8192
+kubectl create namespace argocd
+kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+kubectl rollout status deployment/argocd-server -n argocd --timeout=180s
+
+kubectl create namespace newdawnboard
+$pgPassword = Read-Host "PostgreSQL password"
+kubectl create secret generic newdawnboard-secrets `
+  --namespace newdawnboard `
+  --from-literal="postgres-password=$pgPassword"
+Remove-Variable pgPassword
+
+kubectl apply -n argocd -f deploy/kubernetes/bootstrap/root-app.yaml
+```
+
+Create the Docker Hub repositories `narendra1416/newdawnboard-frontend` and
+`narendra1416/newdawnboard-backend`. They must be public for the cluster to pull
+images without additional credentials. For private repositories, create an
+image-pull Secret in `newdawnboard` and reference it from the application pod
+specs.
+Configure the GitHub repository variable `DOCKERHUB_USERNAME` and secret
+`DOCKERHUB_TOKEN`; allow GitHub Actions to write repository contents so the
+pipeline can commit image-tag updates.
+
+Check Argo CD and workloads:
+
+```powershell
+kubectl get applications -n argocd
+kubectl get pods,services -n newdawnboard
+minikube service frontend -n newdawnboard --url
+```
+
+Open the URL printed by Minikube for the board. The PostgreSQL Service is
+cluster-internal; its data persists in a PVC. The schema and demo seed SQL run
+only when PostgreSQL initializes an empty volume.
+
+To open the Argo CD UI in another terminal, port-forward the service and read
+its initial admin password:
+
+```powershell
+kubectl port-forward svc/argocd-server -n argocd 8080:443
+kubectl get secret argocd-initial-admin-secret -n argocd `
+  -o jsonpath="{.data.password}"
+```
+
+Decode the password from Base64 before signing in as `admin` at
+`https://localhost:8080`.
+
+The monitoring chart scrapes Kubernetes and node metrics. The Go API also
+exposes `/metrics`, and its `ServiceMonitor` adds request count and latency
+metrics to Prometheus. Port-forward Grafana to open it at
+`http://localhost:3000`:
+
+```powershell
+kubectl port-forward -n monitoring svc/kube-prometheus-stack-grafana 3000:80
+```
+
+Grafana's initial admin password is stored in the `kube-prometheus-stack-grafana`
+Secret in the `monitoring` namespace. Retrieve it with:
+
+```powershell
+[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(
+  (kubectl get secret -n monitoring kube-prometheus-stack-grafana `
+    -o jsonpath="{.data.admin-password}")
+))
+```
+
+Do not edit image tags directly in the cluster: update Git instead, and let
+Argo CD reconcile it. The pipeline uses `yq` to update the two image tags in
+`deploy/helm/newdawnboard/values.yaml`.
+
+---
+
+## Settings live in `.env`
+
+All the changeable values (passwords, ports) live in one file. The first time,
+copy the example:
+
+```bash
+cp .env.example .env     # or: make setup
+```
+
+`.env.example` is the template kept in git. Your real `.env` is ignored by git,
+so in a real project your secrets never get committed.
+
+---
+
+## The API (for reference)
+
+The browser calls these as `/api/...`; the backend serves them at the root.
+
+| Method | Path                      | What it does                          |
+| ------ | ------------------------- | ------------------------------------- |
+| GET    | `/projects`               | list projects                         |
+| POST   | `/projects`               | create a project                      |
+| GET    | `/tasks?project_id=N`     | list tasks in a project               |
+| POST   | `/tasks`                  | create a task                         |
+| PATCH  | `/tasks/:id`              | update a task (e.g. change status)    |
+| GET    | `/search?q=&project_id=N` | search tasks by title                 |
+| GET    | `/health`                 | health check                          |
+
+## Folder layout
+
+```
+.
+├── docker-compose.yml   starts frontend + backend + postgres together
+├── Makefile             short commands (make up, make down, ...)
+├── .env.example         template for settings (copy to .env)
+├── frontend/            React app (Vite). Serves the UI, forwards /api
+├── backend/             Go API (main.go + Dockerfile)
+└── deploy/              Helm chart, schema + example data, GitOps apps
+```
+>>>>>>> 9947444 (Initial Commit)

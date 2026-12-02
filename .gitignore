@@ -4,10 +4,13 @@ dist/
 .vite/
 
 # go
-/backend/devboard-backend
+/backend/newdawnboard-backend
 
 # env — keep .env local; the committed template is .env.example
 .env
+
+# local GitHub Actions runner installation
+/actions-runner/
 
 # misc
 .DS_Store

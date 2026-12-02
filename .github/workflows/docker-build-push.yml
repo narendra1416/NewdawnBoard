@@ -1,6 +1,6 @@
 name: Docker Build & Push
 
-on: 
+on:
     workflow_call:
 
 jobs:
@@ -20,10 +20,12 @@ jobs:
               with:
                 username: ${{ vars.DOCKERHUB_USERNAME }}
                 password: ${{ secrets.DOCKERHUB_TOKEN }}
-                
+
             - name: Build & Push to Docker Hub
               uses: docker/build-push-action@v6
               with:
                 context: ./${{ matrix.folders }}
                 push: true
-                tags: ${{ vars.DOCKERHUB_USERNAME }}/newdawn-board-${{ matrix.folders }}:latest
+                tags: |
+                    ${{ vars.DOCKERHUB_USERNAME }}/newdawnboard-${{ matrix.folders }}:${{ github.sha }}
+                    ${{ vars.DOCKERHUB_USERNAME }}/newdawnboard-${{ matrix.folders }}:latest
