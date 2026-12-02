@@ -32,6 +32,10 @@ flowchart LR
 The repository includes Docker Compose for local development and a Helm chart
 managed by Argo CD for deployment to Minikube.
 
+For the full architecture, file-by-file guide, startup instructions, and
+GitHub Actions walkthrough, see the [project guide PDF](docs/NewdawnBoard-Project-Guide.pdf)
+or its [editable Markdown source](docs/NewdawnBoard-Project-Guide.md).
+
 ## Requirements
 
 - Docker with Docker Compose
