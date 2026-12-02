@@ -11,15 +11,6 @@ jobs:
             - name: Checkout code
               uses: actions/checkout@v7
 
-            - name: Check SonarQube endpoint
-              env:
-                SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
-              run: |
-                url="${SONAR_HOST_URL%/}/api/v2/analysis/version"
-                curl --connect-timeout 10 --max-time 20 \
-                  --silent --show-error --output /dev/null \
-                  --write-out "HTTP status: %{http_code}\n" "$url"
-
             - name: SonarQube Scan
               uses: SonarSource/sonarqube-scan-action@v8.3.0
               env:
