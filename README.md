@@ -54,7 +54,9 @@ checks pass, GitHub Actions builds and pushes the frontend and backend images
 with both a commit-SHA tag and `latest`. It then updates the image tags in
 `deploy/helm/newdawnboard/values.yaml` and commits the change. The
 `deploy-via-argocd` job applies the root Argo CD Application and waits for the
-NewdawnBoard application to become healthy.
+NewdawnBoard application to become healthy. It runs after successful image
+updates on `main`, or can be started manually with `workflow_dispatch` without
+rebuilding images.
 
 Argo CD, running in Minikube, detects the Git change and deploys the Helm
 release for NewdawnBoard.

@@ -5,27 +5,33 @@ name: DevSecOps CI
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
-
     code-quality:
+        if: ${{ github.event_name == 'push' }}
         uses: ./.github/workflows/code-quality.yml
 
     secret-scan:
+        if: ${{ github.event_name == 'push' }}
         uses: ./.github/workflows/secret-scanning.yml
 
     dependency-scan:
+        if: ${{ github.event_name == 'push' }}
         uses: ./.github/workflows/dependency-scanning.yml
 
     docker-scan:
+        if: ${{ github.event_name == 'push' }}
         uses: ./.github/workflows/docker-scanning.yml
         secrets: inherit
 
     SonarQube-Scan:
+        if: ${{ github.event_name == 'push' }}
         uses: ./.github/workflows/sonar-scanning.yml
         secrets: inherit
 
     Code-Tests:
+        if: ${{ github.event_name == 'push' }}
         uses: ./.github/workflows/code-test.yml
 
     docker-build-and-Push:
@@ -35,6 +41,7 @@ jobs:
 
     update-gitops-images:
         needs: [docker-build-and-Push]
+        if: ${{ github.event_name == 'push' }}
         runs-on: ubuntu-latest
         permissions:
             contents: write
@@ -52,17 +59,19 @@ jobs:
                       yq -i '.backend.image.tag = strenv(IMAGE_TAG)' deploy/helm/newdawnboard/values.yaml
 
             - name: Commit image tag update
+              shell: bash
               run: |
                   git config user.name "github-actions[bot]"
                   git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
                   git add deploy/helm/newdawnboard/values.yaml
                   if ! git diff --cached --quiet; then
                     git commit -m "chore(gitops): deploy ${GITHUB_SHA} [skip ci]"
-                    git push
+                    git push origin "HEAD:${GITHUB_REF_NAME}"
                   fi
 
     deploy-via-argocd:
         needs: [update-gitops-images]
+        if: ${{ always() && (github.event_name == 'workflow_dispatch' || needs.update-gitops-images.result == 'success') }}
         runs-on: [self-hosted, linux, x64]
         timeout-minutes: 30
         permissions:
