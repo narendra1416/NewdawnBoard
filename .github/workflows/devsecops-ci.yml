@@ -42,66 +42,11 @@ jobs:
     update-gitops-images:
         needs: [docker-build-and-Push]
         if: ${{ github.event_name == 'push' }}
-        runs-on: ubuntu-latest
         permissions:
             contents: write
-        steps:
-            - name: Checkout code
-              uses: actions/checkout@v4
+        uses: ./.github/workflows/update-image.yml
 
-            - name: Update deployed image tags
-              uses: mikefarah/yq@v4.44.3
-              env:
-                  IMAGE_TAG: ${{ github.sha }}
-              with:
-                  cmd: |
-                      yq -i '.frontend.image.tag = strenv(IMAGE_TAG)' deploy/helm/newdawnboard/values.yaml
-                      yq -i '.backend.image.tag = strenv(IMAGE_TAG)' deploy/helm/newdawnboard/values.yaml
-
-            - name: Commit image tag update
-              shell: bash
-              run: |
-                  git config user.name "github-actions[bot]"
-                  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-                  git add deploy/helm/newdawnboard/values.yaml
-                  if ! git diff --cached --quiet; then
-                    git commit -m "chore(gitops): deploy ${GITHUB_SHA} [skip ci]"
-                    git push origin "HEAD:${GITHUB_REF_NAME}"
-                  fi
-
-    deploy-via-argocd:
+    deploy-k8s-cluster:
         needs: [update-gitops-images]
         if: ${{ always() && (github.event_name == 'workflow_dispatch' || needs.update-gitops-images.result == 'success') }}
-        runs-on: [self-hosted, linux, x64]
-        timeout-minutes: 30
-        permissions:
-            contents: read
-        steps:
-            - name: Checkout code
-              uses: actions/checkout@v4
-
-            - name: Add local kubectl to PATH
-              shell: bash
-              run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-
-            - name: Verify Minikube and Argo CD
-              shell: bash
-              run: |
-                  if [ "$(kubectl config current-context)" != "minikube" ]; then
-                    echo "::error::Expected the self-hosted runner to use the minikube context."
-                    exit 1
-                  fi
-                  minikube status --profile minikube
-                  kubectl rollout status deployment/argocd-server -n argocd --timeout=180s
-
-            - name: Apply Argo CD root application
-              run: kubectl apply -n argocd -f deploy/kubernetes/bootstrap/root-app.yaml
-
-            - name: Wait for Argo CD applications
-              shell: bash
-              run: |
-                  kubectl wait --for=jsonpath='{.status.sync.status}'=Synced application/newdawnboard-platform -n argocd --timeout=600s
-                  kubectl wait --for=jsonpath='{.status.health.status}'=Healthy application/newdawnboard-platform -n argocd --timeout=600s
-                  kubectl wait --for=jsonpath='{.status.sync.status}'=Synced application/newdawnboard -n argocd --timeout=600s
-                  kubectl wait --for=jsonpath='{.status.health.status}'=Healthy application/newdawnboard -n argocd --timeout=600s
-                  kubectl get applications -n argocd
+        uses: ./.github/workflows/deploy-k8s-cluster.yml
