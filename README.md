@@ -16,7 +16,8 @@ installed through a separate Argo CD application.
 - Git
 - Minikube and `kubectl` for the Kubernetes setup
 - A Docker Hub account for publishing the frontend and backend images
-- A self-hosted Linux runner for the current SonarQube scan
+- A self-hosted Linux runner on the Minikube host for deployment and SonarQube
+  scanning
 
 Helm is optional for local chart validation; Argo CD renders the chart itself.
 
@@ -52,13 +53,19 @@ On pushes to `main`, `.github/workflows/devsecops-ci.yml` runs the configured
 quality, security, dependency, Docker, SonarQube, and test workflows. Once those
 checks pass, GitHub Actions builds and pushes the frontend and backend images
 with both a commit-SHA tag and `latest`. It then updates the image tags in
-`deploy/helm/newdawnboard/values.yaml` and commits the change.
+`deploy/helm/newdawnboard/values.yaml` and commits the change. The
+`deploy-via-argocd` job applies the root Argo CD Application and waits for the
+application and monitoring Applications to become healthy.
 
-Argo CD, running in Minikube, detects that Git change and syncs the Helm
-release. GitHub Actions does **not** connect to or deploy into your local
-Minikube cluster; the one-time cluster bootstrap is run locally below. The
-Compose-based reusable deployment workflows have been removed from the active
-pipelines.
+Argo CD, running in Minikube, detects the Git change and deploys the Helm
+releases for NewdawnBoard and `kube-prometheus-stack` (Prometheus and Grafana).
+The deployment job runs on a self-hosted Linux runner on the Minikube host; a
+GitHub-hosted runner cannot reach a local Minikube cluster. The runner must have
+`minikube`, `kubectl`, and a `minikube` kubeconfig context available. The job
+checks the context before applying anything, so it fails rather than deploy to
+another cluster. GitHub Actions needs no Kubernetes credentials in repository
+secrets; Argo CD performs the continuous Helm sync from Git. The Compose-based
+reusable deployment workflows have been removed from the active pipelines.
 
 Configure these GitHub Actions settings:
 
@@ -162,8 +169,10 @@ after signing in.
 The monitoring Argo CD Application installs `kube-prometheus-stack` in the
 `monitoring` namespace. Prometheus collects Kubernetes/node metrics and
 scrapes the Go API `/metrics` endpoint. The app metrics include HTTP request
-counts and request duration. The monitoring chart configures the app's
-ServiceMonitor.
+counts and request duration. The chart configures the app's ServiceMonitor.
+For the existing 2-CPU/3-GiB Minikube profile, Alertmanager and unused
+control-plane monitors are disabled, resource limits are reduced, and
+Prometheus retention is set to two days.
 
 Forward Grafana to `http://localhost:3000`:
 
@@ -177,6 +186,12 @@ Retrieve Grafana's initial admin password:
 $encodedPassword = kubectl get secret -n monitoring `
   kube-prometheus-stack-grafana -o jsonpath="{.data.admin-password}"
 [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($encodedPassword))
+```
+
+Forward Prometheus to `http://localhost:9090`:
+
+```powershell
+kubectl port-forward -n monitoring svc/kube-prometheus-stack-prometheus 9090:9090
 ```
 
 ## Optional local checks

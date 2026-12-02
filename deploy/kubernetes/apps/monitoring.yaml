@@ -14,34 +14,78 @@ spec:
     helm:
       releaseName: kube-prometheus-stack
       valuesObject:
+        alertmanager:
+          enabled: false
         grafana:
           service:
             type: ClusterIP
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 300m
+              memory: 512Mi
+        kubeControllerManager:
+          enabled: false
+        kubeEtcd:
+          enabled: false
+        kubeProxy:
+          enabled: false
+        kubeScheduler:
+          enabled: false
+        kube-state-metrics:
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+        prometheus-node-exporter:
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+        prometheusOperator:
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
         prometheus:
           prometheusSpec:
+            evaluationInterval: 1m
+            scrapeInterval: 1m
+            retention: 2d
+            retentionSize: 1GB
             serviceMonitorSelectorNilUsesHelmValues: false
             serviceMonitorSelector: {}
             serviceMonitorNamespaceSelector: {}
-            retention: 7d
             resources:
               requests:
-                cpu: 200m
-                memory: 512Mi
+                cpu: 100m
+                memory: 256Mi
               limits:
-                cpu: 1
-                memory: 2Gi
-        additionalServiceMonitors:
-          - name: newdawnboard-backend
-            selector:
-              matchLabels:
-                app.kubernetes.io/name: backend
-            namespaceSelector:
-              matchNames:
-                - newdawnboard
-            endpoints:
-              - port: http
-                path: /metrics
-                interval: 30s
+                cpu: 500m
+                memory: 768Mi
+          additionalServiceMonitors:
+            - name: newdawnboard-backend
+              selector:
+                matchLabels:
+                  app.kubernetes.io/name: backend
+              namespaceSelector:
+                matchNames:
+                  - newdawnboard
+              endpoints:
+                - port: http
+                  path: /metrics
+                  interval: 30s
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring

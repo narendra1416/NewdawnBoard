@@ -60,3 +60,41 @@ jobs:
                     git commit -m "chore(gitops): deploy ${GITHUB_SHA} [skip ci]"
                     git push
                   fi
+
+    deploy-via-argocd:
+        needs: [update-gitops-images]
+        runs-on: [self-hosted, linux, x64]
+        timeout-minutes: 30
+        permissions:
+            contents: read
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v4
+
+            - name: Add local kubectl to PATH
+              shell: bash
+              run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+            - name: Verify Minikube and Argo CD
+              shell: bash
+              run: |
+                  if [ "$(kubectl config current-context)" != "minikube" ]; then
+                    echo "::error::Expected the self-hosted runner to use the minikube context."
+                    exit 1
+                  fi
+                  minikube status --profile minikube
+                  kubectl rollout status deployment/argocd-server -n argocd --timeout=180s
+
+            - name: Apply Argo CD root application
+              run: kubectl apply -n argocd -f deploy/kubernetes/bootstrap/root-app.yaml
+
+            - name: Wait for Argo CD applications
+              shell: bash
+              run: |
+                  kubectl wait --for=jsonpath='{.status.sync.status}'=Synced application/newdawnboard-platform -n argocd --timeout=600s
+                  kubectl wait --for=jsonpath='{.status.health.status}'=Healthy application/newdawnboard-platform -n argocd --timeout=600s
+                  kubectl wait --for=jsonpath='{.status.sync.status}'=Synced application/newdawnboard -n argocd --timeout=600s
+                  kubectl wait --for=jsonpath='{.status.health.status}'=Healthy application/newdawnboard -n argocd --timeout=600s
+                  kubectl wait --for=jsonpath='{.status.sync.status}'=Synced application/kube-prometheus-stack -n argocd --timeout=600s
+                  kubectl wait --for=jsonpath='{.status.health.status}'=Healthy application/kube-prometheus-stack -n argocd --timeout=600s
+                  kubectl get applications -n argocd
