@@ -2,7 +2,7 @@ frontend:
   replicaCount: 1
   image:
     repository: narendra1416/newdawnboard-frontend
-    tag: latest
+    tag: c959e3d83ab2d57db5102d5c7748eb4e412f5a73
     pullPolicy: IfNotPresent
   service:
     type: NodePort
@@ -16,12 +16,11 @@ frontend:
     limits:
       cpu: 300m
       memory: 256Mi
-
 backend:
   replicaCount: 1
   image:
     repository: narendra1416/newdawnboard-backend
-    tag: latest
+    tag: c959e3d83ab2d57db5102d5c7748eb4e412f5a73
     pullPolicy: IfNotPresent
   service:
     port: 8080
@@ -37,7 +36,6 @@ backend:
     limits:
       cpu: 500m
       memory: 256Mi
-
 postgres:
   image:
     repository: postgres
@@ -52,4 +50,3 @@ postgres:
     limits:
       cpu: 500m
       memory: 512Mi
-
