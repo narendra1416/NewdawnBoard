@@ -16,6 +16,7 @@ installed through a separate Argo CD application.
 - Git
 - Minikube and `kubectl` for the Kubernetes setup
 - A Docker Hub account for publishing the frontend and backend images
+- A self-hosted Linux runner for the current SonarQube scan
 
 Helm is optional for local chart validation; Argo CD renders the chart itself.
 
@@ -78,10 +79,12 @@ Kubernetes image-pull credentials if they are private. The image-update job
 needs permission to write repository contents. Its GitOps commit uses
 `[skip ci]` to avoid starting another build.
 
-The SonarQube workflow uses a GitHub-hosted runner. Your `SONAR_HOST_URL` must
-be reachable from GitHub Actions over the network. A SonarQube server available
-only on your local network will not be reachable from `ubuntu-latest`; use a
-secure publicly reachable endpoint or move the analysis to SonarCloud.
+The SonarQube workflow runs on a self-hosted runner labeled `self-hosted`,
+`linux`, and `x64`. Register it in **Repository Settings > Actions > Runners**
+and keep it online when the workflow runs. The `SONAR_HOST_URL` is accessed
+from that runner; if SonarQube is on the same host, `http://localhost:9000`
+works. If the runner is inside WSL or a container, `localhost` refers to that
+environment, so use the host address reachable from the runner instead.
 
 ## Deploy to Minikube with Argo CD
 
