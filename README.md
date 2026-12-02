@@ -7,8 +7,7 @@ Browser -> React frontend -> Go API -> PostgreSQL
 ```
 
 The repository includes Docker Compose for local development and a Helm chart
-managed by Argo CD for deployment to Minikube. Prometheus and Grafana are
-installed through a separate Argo CD application.
+managed by Argo CD for deployment to Minikube.
 
 ## Requirements
 
@@ -55,10 +54,10 @@ checks pass, GitHub Actions builds and pushes the frontend and backend images
 with both a commit-SHA tag and `latest`. It then updates the image tags in
 `deploy/helm/newdawnboard/values.yaml` and commits the change. The
 `deploy-via-argocd` job applies the root Argo CD Application and waits for the
-application and monitoring Applications to become healthy.
+NewdawnBoard application to become healthy.
 
 Argo CD, running in Minikube, detects the Git change and deploys the Helm
-releases for NewdawnBoard and `kube-prometheus-stack` (Prometheus and Grafana).
+release for NewdawnBoard.
 The deployment job runs on a self-hosted Linux runner on the Minikube host; a
 GitHub-hosted runner cannot reach a local Minikube cluster. The runner must have
 `minikube`, `kubectl`, and a `minikube` kubeconfig context available. The job
@@ -96,8 +95,7 @@ environment, so use the host address reachable from the runner instead.
 ## Deploy to Minikube with Argo CD
 
 The application Helm chart is in `deploy/helm/newdawnboard/`. Argo CD
-Applications in `deploy/kubernetes/` install that chart and the
-`kube-prometheus-stack` chart.
+Applications in `deploy/kubernetes/` install that chart.
 
 The Application manifests reference
 `https://github.com/narendra1416/newdawn-board.git`. If you deploy from a
@@ -125,14 +123,13 @@ kubectl create secret generic newdawnboard-secrets `
 Remove-Variable pgPassword
 ```
 
-Apply the root Application. It discovers the app and monitoring Applications
-under `deploy/kubernetes/apps/` and lets Argo CD synchronize them:
+Apply the root Application. It discovers the NewdawnBoard Application under
+`deploy/kubernetes/apps/` and lets Argo CD synchronize it:
 
 ```powershell
 kubectl apply -n argocd -f deploy/kubernetes/bootstrap/root-app.yaml
 kubectl get applications -n argocd
 kubectl get pods,services -n newdawnboard
-kubectl get pods,services -n monitoring
 ```
 
 Open the frontend using the Minikube service URL:
@@ -163,36 +160,6 @@ $encodedPassword = kubectl get secret argocd-initial-admin-secret `
 
 Sign in as `admin` at `https://localhost:8080`. Change the initial password
 after signing in.
-
-## Prometheus and Grafana
-
-The monitoring Argo CD Application installs `kube-prometheus-stack` in the
-`monitoring` namespace. Prometheus collects Kubernetes/node metrics and
-scrapes the Go API `/metrics` endpoint. The app metrics include HTTP request
-counts and request duration. The chart configures the app's ServiceMonitor.
-For the existing 2-CPU/3-GiB Minikube profile, Alertmanager and unused
-control-plane monitors are disabled, resource limits are reduced, and
-Prometheus retention is set to two days.
-
-Forward Grafana to `http://localhost:3000`:
-
-```powershell
-kubectl port-forward -n monitoring svc/kube-prometheus-stack-grafana 3000:80
-```
-
-Retrieve Grafana's initial admin password:
-
-```powershell
-$encodedPassword = kubectl get secret -n monitoring `
-  kube-prometheus-stack-grafana -o jsonpath="{.data.admin-password}"
-[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($encodedPassword))
-```
-
-Forward Prometheus to `http://localhost:9090`:
-
-```powershell
-kubectl port-forward -n monitoring svc/kube-prometheus-stack-prometheus 9090:9090
-```
 
 ## Optional local checks
 

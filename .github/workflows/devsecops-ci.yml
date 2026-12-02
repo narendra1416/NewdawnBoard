@@ -95,6 +95,4 @@ jobs:
                   kubectl wait --for=jsonpath='{.status.health.status}'=Healthy application/newdawnboard-platform -n argocd --timeout=600s
                   kubectl wait --for=jsonpath='{.status.sync.status}'=Synced application/newdawnboard -n argocd --timeout=600s
                   kubectl wait --for=jsonpath='{.status.health.status}'=Healthy application/newdawnboard -n argocd --timeout=600s
-                  kubectl wait --for=jsonpath='{.status.sync.status}'=Synced application/kube-prometheus-stack -n argocd --timeout=600s
-                  kubectl wait --for=jsonpath='{.status.health.status}'=Healthy application/kube-prometheus-stack -n argocd --timeout=600s
                   kubectl get applications -n argocd
