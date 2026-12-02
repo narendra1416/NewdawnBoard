@@ -2,7 +2,7 @@ frontend:
   replicaCount: 1
   image:
     repository: narendra1416/newdawnboard-frontend
-    tag: c959e3d83ab2d57db5102d5c7748eb4e412f5a73
+    tag: 96026e4c237b5ee9ec7d44042385620f004950bc
     pullPolicy: IfNotPresent
   service:
     type: NodePort
@@ -20,7 +20,7 @@ backend:
   replicaCount: 1
   image:
     repository: narendra1416/newdawnboard-backend
-    tag: c959e3d83ab2d57db5102d5c7748eb4e412f5a73
+    tag: 96026e4c237b5ee9ec7d44042385620f004950bc
     pullPolicy: IfNotPresent
   service:
     port: 8080
